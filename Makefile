@@ -21,15 +21,16 @@ WUMS_ROOT := $(DEVKITPRO)/wums
 WUT_ROOT := $(DEVKITPRO)/wut
 
 #-------------------------------------------------------------------------------
-PLUGIN_NAME    := GamePad Macro Demo
-PLUGIN_VERSION := v0.1.0
+PLUGIN_NAME    := GamePad Macro
+PLUGIN_VERSION := v0.2.0
 
 TARGET   := GamePad_Macro_Demo
 BUILD    := build
 
 INCLUDES := \
 	include \
-	$(PARENT_REL)/external/libwupsxx/include
+	$(PARENT_REL)/external/libwupsxx/include \
+	$(PARENT_REL)/external/libwupsxx/external/libnotifications/include
 
 DATA := data
 
@@ -51,14 +52,24 @@ DEFINES := '-DPLUGIN_NAME="$(PLUGIN_NAME)"'                   \
 
 CPPFLAGS = $(INCLUDE) -D__WIIU__ -D__WUT__ -D__WUPS__  $(DEFINES)
 
+ifeq ($(DEBUG),0)
+ASFLAGS	:= $(ARCH)
+LDFLAGS	= $(ARCH) \
+          $(RPXSPECS) \
+          $(WUPSSPECS) \
+          -Wl,--gc-sections \
+          -Wl,-Map,$(notdir $*.map) \
+          $(CXXFLAGS)
+else
 ASFLAGS	:= -g $(ARCH)
-
 LDFLAGS	= -g \
           $(ARCH) \
           $(RPXSPECS) \
           $(WUPSSPECS) \
+          -Wl,--gc-sections \
           -Wl,-Map,$(notdir $*.map) \
           $(CXXFLAGS)
+endif
 
 LIBS := \
 	-lnotifications \

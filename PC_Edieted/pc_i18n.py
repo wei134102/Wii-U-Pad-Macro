@@ -11,6 +11,7 @@ Locale = str  # "zh" | "en"
 _T: dict[str, dict[str, str]] = {
     "zh": {
         "app_title": "GamePad Macro — PC 编辑器",
+        "app_subtitle": "Wii U Aroma 插件 · 用节点图编排 SD 卡宏脚本",
         "macro_folder": "宏文件夹：",
         "browse": "浏览…",
         "ui_language": "界面语言：",
@@ -74,6 +75,7 @@ _T: dict[str, dict[str, str]] = {
     },
     "en": {
         "app_title": "GamePad Macro — PC editor",
+        "app_subtitle": "Wii U Aroma plugin · build SD-card macro scripts on a node graph",
         "macro_folder": "Macro folder:",
         "browse": "Browse…",
         "ui_language": "UI language:",

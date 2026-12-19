@@ -53,6 +53,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from macro_bank_io import BankState, default_macro_root, load_bank, save_bank
 from node_editor import NodeGraphEditor
+import pc_theme as ui
 from pc_i18n import PcI18n
 
 _UI_LANG_LABEL_TO_LOCALE = {"中文": "zh", "English": "en"}
@@ -67,8 +68,18 @@ class MacroEditorApp(ttk.Frame):
         self._i18n = i18n or PcI18n()
         self.master = master
 
+        ui.apply_theme(master)
+
+        # One clear focal point: product name + one-line purpose, then controls.
+        header = ttk.Frame(self)
+        header.pack(fill=tk.X, pady=(0, ui.SPACE_2))
+        self._title = ttk.Label(header, text="", style="Title.TLabel")
+        self._title.pack(anchor=tk.W)
+        self._subtitle = ttk.Label(header, text="", style="Subtitle.TLabel")
+        self._subtitle.pack(anchor=tk.W, pady=(2, 0))
+
         top = ttk.Frame(self)
-        top.pack(fill=tk.X, pady=(0, 8))
+        top.pack(fill=tk.X, pady=(0, ui.SPACE_2))
 
         lang_row = ttk.Frame(top)
         lang_row.pack(fill=tk.X, pady=(0, 6))
@@ -159,8 +170,8 @@ class MacroEditorApp(ttk.Frame):
             b_load = ttk.Button(bf, text="", command=lambda idx=i: self._apply_raw_to_graph(idx))
             b_load.pack(side=tk.LEFT)
             self._tab_load_btns.append(b_load)
-            b_save = ttk.Button(bf, text="", command=self.save)
-            b_save.pack(side=tk.LEFT, padx=(12, 0))
+            b_save = ttk.Button(bf, text="", command=self.save, style="Accent.TButton")
+            b_save.pack(side=tk.LEFT, padx=(ui.SPACE_3, 0))
             self._tab_save_btns.append(b_save)
 
             lf = ttk.Frame(lower)
@@ -170,28 +181,54 @@ class MacroEditorApp(ttk.Frame):
             self._tab_raw_labels.append(rl)
             rf = ttk.Frame(lf)
             rf.pack(fill=tk.X, expand=False, pady=(2, 0))
-            tx = tk.Text(rf, height=2, font=("Consolas", 10))
+            tx = tk.Text(
+                rf,
+                height=2,
+                font=ui.FONT_MONO,
+                background=ui.SURFACE,
+                foreground=ui.TEXT,
+                insertbackground=ui.PRIMARY,
+                selectbackground=ui.PRIMARY_CONTAINER,
+                selectforeground=ui.TEXT,
+                highlightthickness=1,
+                highlightbackground=ui.OUTLINE_STRONG,
+                highlightcolor=ui.PRIMARY,
+                relief="flat",
+                padx=ui.SPACE_2,
+                pady=ui.SPACE_1,
+                wrap=tk.WORD,
+            )
             sb = ttk.Scrollbar(rf, orient=tk.VERTICAL, command=tx.yview)
             tx.configure(yscrollcommand=sb.set)
             tx.pack(side=tk.LEFT, fill=tk.X, expand=True)
             sb.pack(side=tk.RIGHT, fill=tk.Y)
             self.slot_raws.append(tx)
 
-        self._help_frame = ttk.LabelFrame(self, text="", padding=6)
-        self._help_frame.pack(fill=tk.X, pady=(0, 8))
-        self._help_label = ttk.Label(self._help_frame, text="", justify=tk.LEFT)
+        # Progressive disclosure: the long format reference is one click away,
+        # leaving the node graph as the visual focus by default.
+        self._help_expanded = False
+        self._help_head = ttk.Frame(self)
+        self._help_head.pack(fill=tk.X, pady=(0, ui.SPACE_1))
+        self._btn_help = ttk.Button(self._help_head, text="", command=self._toggle_help)
+        self._btn_help.pack(side=tk.LEFT)
+        self._help_frame = ttk.LabelFrame(self, text="", padding=4)
+        self._help_label = ttk.Label(
+            self._help_frame, text="", justify=tk.LEFT, style="Muted.TLabel", wraplength=1050
+        )
         self._help_label.pack(anchor=tk.W)
 
         bot = ttk.Frame(self)
         bot.pack(fill=tk.X)
         self._btn_reload = ttk.Button(bot, text="", command=self.reload)
-        self._btn_reload.pack(side=tk.LEFT, padx=(0, 8))
-        self._btn_save = ttk.Button(bot, text="", command=self.save)
-        self._btn_save.pack(side=tk.LEFT, padx=(0, 8))
-        self._lbl_save_footer = ttk.Label(bot, text="", foreground="#555")
-        self._lbl_save_footer.pack(side=tk.LEFT, padx=(4, 0))
+        self._btn_reload.pack(side=tk.LEFT, padx=(0, ui.SPACE_2))
+        self._btn_save = ttk.Button(bot, text="", command=self.save, style="Accent.TButton")
+        self._btn_save.pack(side=tk.LEFT, padx=(0, ui.SPACE_2))
+        self._lbl_save_footer = ttk.Label(bot, text="", style="Muted.TLabel")
+        self._lbl_save_footer.pack(side=tk.LEFT, padx=(ui.SPACE_1, 0))
         self.status = tk.StringVar(value="")
-        ttk.Label(bot, textvariable=self.status).pack(side=tk.LEFT, padx=16)
+        ttk.Label(bot, textvariable=self.status, style="Subtitle.TLabel").pack(
+            side=tk.LEFT, padx=ui.SPACE_4
+        )
 
         self._apply_ui_language()
         self.reload()
@@ -204,6 +241,8 @@ class MacroEditorApp(ttk.Frame):
     def _apply_ui_language(self) -> None:
         tr = self._i18n.t
         self.master.title(tr("app_title"))
+        self._title.configure(text=tr("app_title"))
+        self._subtitle.configure(text=tr("app_subtitle"))
         self._lbl_ui_lang.configure(text=tr("ui_language"))
         self._lbl_macro_folder.configure(text=tr("macro_folder"))
         self._btn_browse.configure(text=tr("browse"))
@@ -222,9 +261,22 @@ class MacroEditorApp(ttk.Frame):
             self.slot_editors[i].set_i18n(self._i18n)
         self._help_frame.configure(text=tr("format_help_title"))
         self._help_label.configure(text=tr("format_help_body"))
+        self._btn_help.configure(
+            text=("▼ " if self._help_expanded else "▶ ") + tr("format_help_title")
+        )
         self._btn_reload.configure(text=tr("btn_reload"))
         self._btn_save.configure(text=tr("btn_save_macros"))
         self._lbl_save_footer.configure(text=tr("save_footer_hint"))
+
+    def _toggle_help(self) -> None:
+        self._help_expanded = not self._help_expanded
+        if self._help_expanded:
+            self._help_frame.pack(fill=tk.X, pady=(0, ui.SPACE_2), after=self._help_head)
+        else:
+            self._help_frame.pack_forget()
+        self._btn_help.configure(
+            text=("▼ " if self._help_expanded else "▶ ") + self._i18n.t("format_help_title")
+        )
 
     def _toggle_plugin_opts(self) -> None:
         self._plugin_opts_expanded = not self._plugin_opts_expanded

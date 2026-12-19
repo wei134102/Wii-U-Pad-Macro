@@ -4,6 +4,8 @@
 
 **上游仓库**：<https://github.com/wei134102/Wii-U-Pad-Macro>
 
+**网页版文档**：[`readme.html`](readme.html) — 单文件、可离线打开，整合本页与 [`readme_en.md`](readme_en.md)、PC 编辑器说明和 [风弹宏脚本](wind_bomb_scripts/使用说明.txt)。
+
 ---
 
 ## 思路与代码借鉴出处（Attribution）

@@ -1,5 +1,5 @@
 /*
- * WUPS menu: in-menu macro graph editor + slot actions.
+ * WUPS menu: redesigned in-menu macro step editor + slot summary/actions.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -16,7 +16,7 @@
 
 namespace macro_editor {
 
-    /** Node graph editor inside the WUPS config list (no separate OSScreen). */
+    /** Step editor inside the WUPS config list (clean per-field view, auto-commit fix). */
     class graph_editor_item : public wups::item {
 
     public:
@@ -28,24 +28,19 @@ namespace macro_editor {
         create(int slot, const std::string &label);
 
         void
-        get_display(char *buf, std::size_t size)
-            const override;
+        get_display(char *buf, std::size_t size) const override;
 
         void
-        get_focused_display(char *buf, std::size_t size)
-            const override;
+        get_focused_display(char *buf, std::size_t size) const override;
 
         void
-        on_focus_changed()
-            override;
+        on_focus_changed() override;
 
         void
-        on_close()
-            override;
+        on_close() override;
 
         wups::focus_status
-        on_input(const wups::simple_pad_data &input)
-            override;
+        on_input(const wups::simple_pad_data &input) override;
 
     private:
         void
@@ -57,7 +52,7 @@ namespace macro_editor {
         macro_script::Step steps[macro_script::max_steps]{};
         int step_count = 0;
         int sel = 0;
-        int cur_field = 0; // field enum in .cpp
+        int cur_field = 0;
         int key_bi = 0;
     };
 
@@ -65,13 +60,16 @@ namespace macro_editor {
 
     public:
         enum class kind {
-            clear,
+            record_here,
+            set_active,
             undo_last,
+            clear,
         };
 
         const int slot_index;
         const kind act;
         const std::string display_label;
+        bool done_feedback = false;
 
         action_item(int slot, kind act, const std::string &label);
 
@@ -79,12 +77,13 @@ namespace macro_editor {
         create(int slot, kind act, const std::string &label);
 
         void
-        get_display(char *buf, std::size_t size)
-            const override;
+        get_display(char *buf, std::size_t size) const override;
+
+        void
+        get_focused_display(char *buf, std::size_t size) const override;
 
         wups::focus_status
-        on_input(const wups::simple_pad_data &input)
-            override;
+        on_input(const wups::simple_pad_data &input) override;
     };
 
     wups::category

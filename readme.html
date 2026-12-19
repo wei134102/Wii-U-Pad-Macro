@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wii-U-Pad-Macro · GamePad Macro Demo</title>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --bg-soft: #0f141b;
+    --surface: #141a22;
+    --surface-2: #1a222c;
+    --border: #26303d;
+    --border-strong: #354352;
+    --text: #e6edf3;
+    --text-muted: #9aa8b8;
+    --text-subtle: #6c7a8a;
+    --primary: #7c6cff;
+    --primary-soft: #241f47;
+    --teal: #3ecfcf;
+    --green: #3ecf8e;
+    --amber: #ffb454;
+    --red: #ff6b6b;
+    --radius: 12px;
+    --mono: "Cascadia Code", "Consolas", "SFMono-Regular", monospace;
+    --sans: "Inter", "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--primary); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, pre { font-family: var(--mono); }
+  code {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 1px 6px;
+    font-size: 0.88em;
+    color: #c9d4e2;
+  }
+  pre {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    overflow-x: auto;
+    margin: 14px 0;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  pre code { background: none; border: 0; padding: 0; color: #d7e2ee; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 28px 80px; display: grid; grid-template-columns: 226px minmax(0, 1fr); gap: 42px; }
+  /* ---------- HERO ---------- */
+  header.hero {
+    position: relative;
+    border-bottom: 1px solid var(--border);
+    background:
+      radial-gradient(900px 320px at 15% -10%, rgba(124,108,255,.22), transparent 70%),
+      radial-gradient(700px 280px at 85% 0%, rgba(62,207,207,.10), transparent 70%),
+      var(--bg-soft);
+    padding: 62px 28px 46px;
+    overflow: hidden;
+  }
+  .hero-inner { max-width: 1184px; margin: 0 auto; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--teal); font-weight: 700; margin-bottom: 14px;
+  }
+  .eyebrow::before { content: ""; width: 22px; height: 2px; background: var(--teal); border-radius: 2px; }
+  h1 { font-size: clamp(30px, 4vw, 46px); line-height: 1.18; margin: 0 0 10px; letter-spacing: -.02em; }
+  h1 .dim { color: var(--text-muted); font-weight: 500; }
+  .lead { max-width: 780px; color: var(--text-muted); font-size: 16px; margin: 0 0 22px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    border: 1px solid var(--border-strong); background: rgba(20,26,34,.72);
+    border-radius: 999px; padding: 5px 13px; font-size: 12px; color: var(--text-muted);
+    backdrop-filter: blur(6px);
+  }
+  .badge b { color: var(--text); font-weight: 600; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px rgba(62,207,142,.6); }
+  /* ---------- SIDEBAR ---------- */
+  aside { position: sticky; top: 26px; align-self: start; max-height: calc(100vh - 52px); overflow-y: auto; padding-top: 44px; }
+  aside .nav-title { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-subtle); margin: 0 0 10px 12px; font-weight: 700; }
+  nav a {
+    display: block; padding: 7px 12px; margin: 1px 0; border-radius: 8px;
+    color: var(--text-muted); font-size: 13.5px; border-left: 2px solid transparent;
+    text-decoration: none; transition: background .18s, color .18s;
+  }
+  nav a:hover { background: var(--surface); color: var(--text); text-decoration: none; }
+  nav a.active { background: var(--primary-soft); color: #cfc8ff; border-left-color: var(--primary); }
+  /* ---------- CONTENT ---------- */
+  main { min-width: 0; padding-top: 34px; }
+  section { margin-bottom: 54px; }
+  h2 {
+    font-size: 23px; letter-spacing: -.01em; margin: 0 0 16px;
+    padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  h2 .num { font-family: var(--mono); font-size: 12px; color: var(--primary); border: 1px solid var(--primary); border-radius: 6px; padding: 1px 6px; }
+  h3 { font-size: 16px; margin: 26px 0 10px; color: var(--text); }
+  p { margin: 10px 0; color: var(--text-muted); }
+  ul, ol { color: var(--text-muted); padding-left: 22px; }
+  li { margin: 7px 0; }
+  li::marker { color: var(--primary); }
+  strong { color: var(--text); font-weight: 600; }
+  /* ---------- CARDS ---------- */
+  .grid { display: grid; gap: 14px; }
+  .grid.cols-2 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .grid.cols-3 { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+    transition: border-color .18s, transform .18s;
+  }
+  .card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+  .card .ic { font-size: 19px; margin-bottom: 8px; display: block; }
+  .card h4 { margin: 0 0 6px; font-size: 14.5px; }
+  .card p { margin: 0; font-size: 13.2px; }
+  .stat { display: flex; gap: 12px; align-items: baseline; }
+  .stat b { font-family: var(--mono); font-size: 25px; color: var(--primary); }
+  .stat span { font-size: 12.5px; color: var(--text-subtle); }
+  /* ---------- TABLE ---------- */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); margin: 14px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.4px; min-width: 560px; }
+  th { background: var(--surface-2); color: var(--text); text-align: left; font-weight: 600; padding: 11px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border); color: var(--text-muted); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: rgba(124,108,255,.05); }
+  /* ---------- CALLOUT ---------- */
+  .note { border-left: 3px solid var(--primary); background: rgba(124,108,255,.08); border-radius: 0 10px 10px 0; padding: 12px 16px; margin: 16px 0; font-size: 13.5px; color: var(--text-muted); }
+  .note.warn { border-left-color: var(--amber); background: rgba(255,180,84,.08); }
+  .note.danger { border-left-color: var(--red); background: rgba(255,107,107,.08); }
+  .note.ok { border-left-color: var(--green); background: rgba(62,207,142,.08); }
+  .note b { color: var(--text); }
+  /* ---------- FLOW ---------- */
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 18px 0; }
+  .flow .step {
+    flex: 1 1 165px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 13px 14px; font-size: 13px; position: relative;
+  }
+  .flow .step b { display: block; color: var(--teal); font-family: var(--mono); font-size: 11px; margin-bottom: 5px; }
+  .flow .arrow { align-self: center; color: var(--text-subtle); font-size: 18px; }
+  /* ---------- TREE ---------- */
+  .tree { font-family: var(--mono); font-size: 12.8px; line-height: 1.65; color: var(--text-muted); }
+  .tree .dir { color: var(--primary); }
+  .tree .file { color: #c9d4e2; }
+  .tree .cm { color: var(--text-subtle); }
+  /* ---------- STEPS ---------- */
+  ol.steps { list-style: none; padding: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 0 0 18px 42px; }
+  ol.steps li::before {
+    content: counter(s); position: absolute; left: 0; top: 1px;
+    width: 27px; height: 27px; border-radius: 8px; background: var(--primary-soft);
+    border: 1px solid var(--primary); color: #cfc8ff; font: 600 12px/25px var(--mono); text-align: center;
+  }
+  ol.steps li::after { content: ""; position: absolute; left: 13px; top: 30px; bottom: 2px; width: 1px; background: var(--border); }
+  ol.steps li:last-child::after { display: none; }
+  /* ---------- CODE BLOCK HEADER ---------- */
+  .codebox { position: relative; }
+  .codebox .bar { display: flex; justify-content: space-between; align-items: center; background: var(--surface-2); border: 1px solid var(--border); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; padding: 7px 14px; font-size: 12px; color: var(--text-subtle); }
+  .codebox pre { border-radius: 0 0 var(--radius) var(--radius); margin: 0; }
+  .copy { background: transparent; border: 1px solid var(--border-strong); color: var(--text-muted); border-radius: 6px; padding: 2px 9px; font-size: 11px; cursor: pointer; }
+  .copy:hover { color: var(--text); border-color: var(--primary); }
+  .k { color: var(--primary); } .s { color: var(--green); } .c { color: var(--text-subtle); } .n { color: var(--amber); }
+  details { border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px; margin: 12px 0; background: var(--surface); }
+  summary { cursor: pointer; color: var(--text); font-weight: 600; font-size: 13.5px; }
+  footer { border-top: 1px solid var(--border); padding: 24px 28px 40px; text-align: center; color: var(--text-subtle); font-size: 12.5px; }
+  @media (max-width: 900px) {
+    .wrap { grid-template-columns: 1fr; gap: 0; padding: 0 20px 60px; }
+    aside { display: none; }
+    header.hero { padding: 46px 20px 36px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="eyebrow">Aroma WUPS Plugin · v0.1.0</div>
+    <h1>Wii-U-Pad-Macro <span class="dim">/ GamePad Macro Demo</span></h1>
+    <p class="lead">实验性 Aroma WUPS 插件：在 <code>VPADRead</code> 返回之后，把可配置的宏脚本合并进 <code>VPADStatus</code>。支持 SD 多槽位、逗号分隔脚本、Wii U 端与 PC 端节点图编辑，关闭配置菜单并延迟后自动注入 Player 1 手柄输入。</p>
+    <div class="badges">
+      <span class="badge"><span class="dot"></span> <b>稳定可用</b></span>
+      <span class="badge">MIT License</span>
+      <span class="badge">Wii U / Aroma</span>
+      <span class="badge">C++23 · WUT · WUPS</span>
+      <span class="badge">Python 3 + Tk 编辑器</span>
+      <span class="badge"><a href="https://github.com/wei134102/Wii-U-Pad-Macro" target="_blank" rel="noopener">上游仓库 ↗</a></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <aside>
+    <p class="nav-title">目录</p>
+    <nav id="toc">
+      <a href="#overview">概览与原理</a>
+      <a href="#layout">目录结构</a>
+      <a href="#quickstart">快速开始</a>
+      <a href="#syntax">宏脚本语法</a>
+      <a href="#editor">PC 编辑器</a>
+      <a href="#windbomb">风弹宏脚本</a>
+      <a href="#build">构建插件</a>
+      <a href="#cicd">CI 与发布</a>
+      <a href="#attribution">致谢与许可</a>
+    </nav>
+  </aside>
+
+  <main>
+    <!-- 1 -->
+    <section id="overview">
+      <h2><span class="num">01</span> 概览与工作原理</h2>
+      <p>插件通过 WUPS 的 <code>WUPS_MUST_REPLACE</code> 替换 <code>VPADRead</code>，在游戏读取手柄数据之后追加自己的宏状态。这一步与 Maschell 的 <code>hid_to_vpad</code> 处于同一层，但本仓库的宏逻辑与脚本解析是独立实现的。</p>
+      <div class="flow">
+        <div class="step"><b>HOOK</b>拦截 <code>VPADRead</code> 返回</div>
+        <div class="arrow">→</div>
+        <div class="step"><b>MERGE</b>按脚本注入 <code>hold / trigger / release</code></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>PLAYER 1</b>GamePad 收到合并后的状态</div>
+        <div class="arrow">→</div>
+        <div class="step"><b>ARMED</b>菜单关闭 + 延迟后开始执行</div>
+      </div>
+      <div class="grid cols-3">
+        <div class="card"><span class="ic">🎮</span><h4>多槽位</h4><p>SD 卡 <code>macro1.txt</code> … <code>macro8.txt</code>，配合 <code>macros.ini</code> 配置。</p></div>
+        <div class="card"><span class="ic">🧩</span><h4>两段式脚本</h4><p>单步内先按住一组，延迟后叠加第二组，适合林克时间一类的操作。</p></div>
+        <div class="card"><span class="ic">🖥️</span><h4>双端编辑</h4><p>Wii U 配置界面可直接编辑；PC 端 Tk 节点图编辑器更顺手。</p></div>
+      </div>
+      <div class="note ok"><b>热更新：</b>新宏文件通过 FTP 上传到 <code>sd:/wiiu/gamepad_macro/</code> 即可在游戏里直接测试，不需要关闭游戏或重启插件。</div>
+    </section>
+
+    <!-- 2 -->
+    <section id="layout">
+      <h2><span class="num">02</span> 目录结构</h2>
+      <div class="card tree">
+<span class="dir">Wii-U-Pad-Macro/</span>
+├── <span class="file">Makefile</span>                 <span class="cm"># 依赖同级 ../Wii-U-Time-Sync</span>
+├── <span class="file">GamePad_Macro_Demo.wps</span>   <span class="cm"># 已构建的插件</span>
+├── <span class="dir">source/</span>                   <span class="cm"># main / vpad_hook / macro / macro_script / cfg / i18n / sd</span>
+├── <span class="dir">include/</span>
+├── <span class="dir">data/</span>
+├── <span class="dir">sd/wiiu/gamepad_macro/</span>    <span class="cm"># 实际拷到 SD 卡的宏目录</span>
+│   ├── <span class="file">macros.ini</span>
+│   └── <span class="file">macro1.txt</span> … <span class="file">macro8.txt</span>
+├── <span class="dir">PC_Edieted/</span>               <span class="cm"># Python + Tk 编辑器，含 build_exe.bat</span>
+├── <span class="dir">wind_bomb_scripts/</span>        <span class="cm"># 风弹（BIL）宏脚本与说明</span>
+└── <span class="dir">.github/workflows/main.yml</span> <span class="cm"># 编译 .wps 与 PC zip</span>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section id="quickstart">
+      <h2><span class="num">03</span> 快速开始</h2>
+      <ol class="steps">
+        <li><strong>安装插件</strong>：把 <code>GamePad_Macro_Demo.wps</code> 放到 <code>sd:/wiiu/environments/aroma/plugins/</code>。</li>
+        <li><strong>放宏文件</strong>：把仓库里 <code>sd/wiiu/gamepad_macro/</code> 整个目录拷到 SD 卡同名路径。</li>
+        <li><strong>打开配置</strong>：<code>− + L + 方向键↓</code> 进入 Aroma 插件界面，设置 <code>post_menu_delay_ms</code>、要运行的槽位 <code>macro_to_run</code>，或用节点图编辑脚本。</li>
+        <li><strong>触发</strong>：按 <code>B</code> 退出配置菜单，等待延迟后宏自动 armed，对 Player 1 GamePad 注入按键序列。</li>
+        <li><strong>调参</strong>：改完宏直接 FTP 覆盖 SD 卡上的 <code>macroN.txt</code>，回到游戏即可试，不用重启。</li>
+      </ol>
+      <div class="note warn"><b>注意：</b><code>armed_macro_definition()</code> 会把 <code>macro_to_run</code> 钳制到 <code>macro_slot_count</code> 以内。若要用宏 6 / 7 / 8，先把 <code>macros.ini</code> 的 <code>macro_slot_count</code> 改成 <code>8</code>（仓库示例已改）。</div>
+    </section>
+
+    <!-- 4 -->
+    <section id="syntax">
+      <h2><span class="num">04</span> 宏脚本语法</h2>
+      <p>逗号分隔的 token 序列。<strong>纯数字 token</strong> 表示下一步执行前的等待毫秒；<strong>其余 token</strong> 格式为 <code>按键组合+按住毫秒</code>（省略 <code>+数字</code> 时默认 120ms）。单条脚本最多 <strong>32 步</strong>。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>写法</th><th>含义</th><th>示例</th></tr></thead>
+          <tbody>
+            <tr><td><code>A B X Y L R</code></td><td>普通按键</td><td><code>A+120</code></td></tr>
+            <tr><td><code>1</code> / <code>2</code></td><td>ZL / ZR</td><td><code>1+1000</code></td></tr>
+            <tr><td><code>^ v &lt; &gt;</code></td><td>十字键 上 / 下 / 左 / 右</td><td><code>^+80</code></td></tr>
+            <tr><td><code>P M H</code></td><td>+ / − / HOME</td><td><code>P+50</code></td></tr>
+            <tr><td><code>{w}{a}{s}{d}</code></td><td>左摇杆 上 / 左 / 下 / 右</td><td><code>{w}+200</code></td></tr>
+            <tr><td><code>[r]{w}</code></td><td>右摇杆（<code>[r]</code> 作用于紧接的一个 <code>{}</code>）</td><td><code>[r]{d}+160</code></td></tr>
+            <tr><td><code>100</code></td><td>等待 100ms 再执行下一步</td><td><code>L+80,100,B+80</code></td></tr>
+            <tr><td><code>A&40&B+80</code></td><td>两段式：按住 A 40ms 不松，叠加 B，再合并按住 80ms 后一起松开</td><td><code>^&40&[r]{d}+80</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note"><b>跨步保持：</b>插件每步结束会释放该步的所有按键，所以要让某个键跨多步保持，需要在每一步里重复写它，或者用 <code>&</code> 两段式放在同一步内。</div>
+      <div class="codebox">
+        <div class="bar"><span>macro2.txt · 已实机调过的风弹示例</span><button class="copy" data-copy>复制</button></div>
+        <pre><code>Y+80,L+80,100,2+260,^+80,[r]{w}+160,100,L+80,^+80,{w}+160,100,L+100</code></pre>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section id="editor">
+      <h2><span class="num">05</span> PC 编辑器</h2>
+      <p><code>PC_Edieted/</code> 是 Python 3 + Tk 的图形编辑器，直接读写 <code>macros.ini</code> 与 <code>macro1.txt</code> … <code>macro8.txt</code>，界面支持中英切换。</p>
+      <div class="grid cols-2">
+        <div class="card"><span class="ic">🎨</span><h4>统一设计系统</h4><p><code>pc_theme.py</code> 集中管理配色、字体层级与 4/8pt 间距；圆角节点卡片、紫色主按钮、可拖动分栏。</p></div>
+        <div class="card"><span class="ic">🔴</span><h4>勾选高亮</h4><p>按下的按键显示红字 + 粉色方框，程序化赋值也会同步，避免误点看不出来。</p></div>
+        <div class="card"><span class="ic">🌐</span><h4>两项独立语言设置</h4><p>顶部「界面语言」改 PC 编辑器语言；<code>macros.ini</code> 的 <code>language</code> 改主机插件界面语言。</p></div>
+        <div class="card"><span class="ic">📦</span><h4>一键打包 exe</h4><p><code>build_exe.bat</code> 自动装 PyInstaller、清理 <code>TCL_LIBRARY</code>、带 <code>--collect-all tkinter</code> 打包。</p></div>
+      </div>
+      <h3>从源码运行</h3>
+      <div class="codebox"><div class="bar"><span>Bash / CMD</span><button class="copy" data-copy>复制</button></div><pre><code>cd PC_Edieted
+run_editor.bat
+<span class="c"># 或临时指定界面语言</span>
+python editor.py --ui-lang en</code></pre></div>
+      <h3>打包 Windows exe</h3>
+      <div class="codebox"><div class="bar"><span>PC_Edieted/</span><button class="copy" data-copy>复制</button></div><pre><code>build_exe.bat
+<span class="c"># 产物：dist/GamePadMacroEditor.exe + dist/sd/</span></code></pre></div>
+      <p>分发时把 <code>exe</code> 和 <code>dist/sd</code> 放在一起。打包脚本只在目标宏文件<strong>不存在</strong>时才复制仓库示例，不会覆盖你编辑过的宏。</p>
+    </section>
+
+    <!-- 6 -->
+    <section id="windbomb">
+      <h2><span class="num">06</span> 风弹（BIL）宏脚本</h2>
+      <p>风弹 = 双弹击飞 / Bomb Impact Launch。林克时间内引爆圆形炸弹，把方形炸弹推向林克，慢动作下动能被放大约 20 倍。依据 IGN、17173 / 游民星空、腾讯攻略与北通 / 魔派一键宏教程，整理了四种主流触发方式：</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>方法</th><th>槽位 / 文件</th><th>触发场景</th></tr></thead>
+          <tbody>
+            <tr><td><strong>边缘风弹（标准）</strong></td><td><code>macro6.txt</code> · <code>01_边缘风弹_标准.txt</code></td><td>高台 / 悬崖边缘，最主流、速通标准</td></tr>
+            <tr><td><strong>墙面风弹</strong></td><td><code>macro7.txt</code> · <code>02_墙面风弹.txt</code></td><td>贴墙向下推摇杆跳离墙面</td></tr>
+            <tr><td><strong>空中接力</strong></td><td><code>macro8.txt</code> · <code>03_空中接力风弹.txt</code></td><td>滑翔中收伞再打一发，可连续接力</td></tr>
+            <tr><td><strong>原地 / 摩托车</strong></td><td><code>04_原地风弹_摩托车_同时按.txt</code>（备用）</td><td>摩托车或平地林克时间，L+ZR 同时按流派</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>标准按键链</h3>
+      <div class="flow">
+        <div class="step"><b>STEP 1</b>预选圆形炸弹 + 弓，ZL 举盾前推</div>
+        <div class="arrow">→</div>
+        <div class="step"><b>STEP 2</b>X 跳 → L 放圆炸弹 → 轻点 ZR</div>
+        <div class="arrow">→</div>
+        <div class="step"><b>STEP 3</b>按住 ↑ 开符文轮 + 右摇杆选方炸弹 → L 放置</div>
+        <div class="arrow">→</div>
+        <div class="step"><b>STEP 4</b>按住 ↑ 切回圆炸弹 → L 引爆 → 连点 X 开伞</div>
+      </div>
+
+      <details>
+        <summary>展开四条完整脚本</summary>
+        <div class="codebox"><div class="bar"><span>01 边缘风弹 · macro6</span><button class="copy" data-copy>复制</button></div><pre><code>1{w}&amp;40&amp;X+80,1L+50,12+60,^&amp;40&amp;[r]{d}+80,L+70,120,^&amp;40&amp;[r]{a}+80,L+60,X+60,80,X+60,80,X+60</code></pre></div>
+        <div class="codebox"><div class="bar"><span>02 墙面风弹 · macro7</span><button class="copy" data-copy>复制</button></div><pre><code>{s}&amp;40&amp;X+80,L+50,2+60,^&amp;40&amp;[r]{d}+80,L+70,120,^&amp;40&amp;[r]{a}+80,L+60,X+60,80,X+60</code></pre></div>
+        <div class="codebox"><div class="bar"><span>03 空中接力 · macro8</span><button class="copy" data-copy>复制</button></div><pre><code>B+60,400,L+60,120,2+60,^&amp;40&amp;[r]{d}+80,L+70,300,^&amp;40&amp;[r]{a}+80,L+60,X+60,80,X+60</code></pre></div>
+        <div class="codebox"><div class="bar"><span>04 原地 / 摩托车（备用）</span><button class="copy" data-copy>复制</button></div><pre><code>L2+80,2+30,260,^&amp;40&amp;[r]{d}+80,L+80,200,^&amp;40&amp;[r]{a}+80,L+60,X+60,80,X+60</code></pre></div>
+      </details>
+
+      <h3>前置条件与可调参数</h3>
+      <div class="grid cols-2">
+        <div class="card"><h4>✅ 必须满足</h4><p>符文预选<strong>圆形炸弹</strong>并带弓；站在有明确落差的位置；面朝正东 / 南 / 西 / 北；默认跳跃键 X（改成 B 就把脚本里的 X 换成 B）。</p></div>
+        <div class="card"><h4>🔧 两个调节点</h4><p><code>[r]{d}</code> 选方炸弹、<code>[r]{a}</code> 选回圆炸弹，方向按自己符文轮顺序对调；<code>120/200/260/300/400</code> 是对齐等待，按 20ms 一档增减。</p></div>
+      </div>
+      <div class="note danger"><b>易失败点：</b>ZR 只能<strong>轻点</strong>（按住 60ms），长按会射箭导致成功率骤降；刚飞过的地方旧方形炸弹可能还在，L 会直接引爆旧弹。</div>
+      <div class="note warn"><b>验证状态：</b>这四条脚本按公开教程的按键顺序推演，已通过语法解析、round-trip 与节点图加载校验（8~10 步 / 上限 32），但<strong>未在实机 Wii U 上验证成功率</strong>。建议以仓库原有的 <code>macro2</code> / <code>macro5</code> 实机时序作为调参基准。</div>
+    </section>
+
+    <!-- 7 -->
+    <section id="build">
+      <h2><span class="num">07</span> 构建插件</h2>
+      <ol class="steps">
+        <li>把本仓库与 <a href="https://github.com/Nightkingale/Wii-U-Time-Sync" target="_blank" rel="noopener">Wii-U-Time-Sync</a> 放在<strong>同级目录</strong>，Makefile 通过 <code>../Wii-U-Time-Sync/external/libwupsxx/...</code> 解析依赖。</li>
+        <li>安装 <strong>devkitPro</strong> 并设置环境变量 <code>DEVKITPRO</code>。</li>
+        <li>在仓库根目录执行 <code>make</code>，产物为 <code>GamePad_Macro_Demo.wps</code>。</li>
+      </ol>
+      <div class="note warn"><b>本机提示：</b>当前 Git Bash 环境的 <code>DEVKITPRO=/opt/devkitpro</code> 路径不存在，插件本体需要在 WSL 或完整 devkitPro 环境里编译；PC 编辑器 exe 可直接在 Windows 下打包。</div>
+    </section>
+
+    <!-- 8 -->
+    <section id="cicd">
+      <h2><span class="num">08</span> CI 与发布</h2>
+      <p>工作流：<a href="https://github.com/wei134102/Wii-U-Pad-Macro/blob/main/.github/workflows/main.yml" target="_blank" rel="noopener"><code>.github/workflows/main.yml</code></a></p>
+      <div class="grid cols-2">
+        <div class="card"><h4>Push / PR</h4><p>在 <code>main</code> / <code>master</code> 推送或 PR 时，编译 <code>.wps</code>（Linux + devkitPro）与 <code>GamePadMacroEditor-windows.zip</code>（Windows + PyInstaller），上传 Artifact。</p></div>
+        <div class="card"><h4><code>v*</code> 标签</h4><p>推送 <code>v0.1.0</code> 这类标签会额外创建 GitHub Release，附带插件 <code>.wps</code> 与 PC 编辑器 zip。</p></div>
+      </div>
+      <div class="note">WUPS 任务会以 <code>master</code> + 递归 submodules 检出 Wii-U-Time-Sync，目录布局与本地构建一致。</div>
+    </section>
+
+    <!-- 9 -->
+    <section id="attribution">
+      <h2><span class="num">09</span> 致谢、许可与免责</h2>
+      <p>本仓库独立实现 Wii U 侧宏逻辑与脚本解析；下列项目提供设计思路或工程布局参考，并非整体拷贝其业务源码。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>来源</th><th>借鉴内容</th></tr></thead>
+          <tbody>
+            <tr><td><a href="https://github.com/Maschell/hid_to_vpad" target="_blank" rel="noopener">hid_to_vpad</a></td><td>在 <code>VPADRead</code> 返回后改写 <code>VPADStatus</code> 的思路；本插件用 WUPS + WUT 在同层实现。</td></tr>
+            <tr><td><a href="https://github.com/Maschell/controller_patcher" target="_blank" rel="noopener">controller_patcher</a></td><td>旧 HBL 栈下 HID → <code>VPADData</code> 的生态背景；本仓库不链接 <code>libcontrollerpatcher</code>。</td></tr>
+            <tr><td><a href="https://github.com/Nightkingale/Wii-U-Time-Sync" target="_blank" rel="noopener">Wii-U-Time-Sync</a></td><td>同级目录布局与 WUPS 链接方式。</td></tr>
+            <tr><td>devkitPro / wut / WUPS</td><td>工具链、<code>VPAD</code> 类型与插件入口。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note"><b>License：</b>本仓库原创代码以 <a href="LICENSE">MIT License</a> 发布；构建时链接的库遵循各自上游条款；若复制第三方源码，须遵守其自身许可证。</div>
+      <div class="note danger"><b>免责声明：</b>本软件按「原样」提供，不作任何明示或暗示担保。修改手柄输入可能影响游戏行为，请自行承担风险。</div>
+    </section>
+  </main>
+</div>
+
+<footer>Wii-U-Pad-Macro · GamePad Macro Demo · v0.1.0 · 单文件离线文档</footer>
+
+<script>
+  // 目录高亮
+  const links = [...document.querySelectorAll('#toc a')];
+  const sections = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  const toc = () => {
+    const y = window.scrollY + 120;
+    let cur = 0;
+    sections.forEach((s, i) => { if (s.offsetTop <= y) cur = i; });
+    links.forEach((a, i) => a.classList.toggle('active', i === cur));
+  };
+  window.addEventListener('scroll', toc, { passive: true });
+  toc();
+
+  // 复制按钮
+  document.querySelectorAll('[data-copy]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const code = btn.closest('.codebox').querySelector('code').innerText;
+      try {
+        await navigator.clipboard.writeText(code);
+        btn.textContent = '已复制';
+      } catch {
+        btn.textContent = '复制失败';
+      }
+      setTimeout(() => { btn.textContent = '复制'; }, 1600);
+    });
+  });
+</script>
+</body>
+</html>

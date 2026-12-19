@@ -4,6 +4,7 @@
 
 #include <cstdio>
 #include <optional>
+#include <utility>
 
 #include <wupsxx/cafe_glyphs.h>
 #include <wupsxx/item.hpp>
@@ -22,6 +23,12 @@ namespace {
         const T default_value;
         std::optional<T> old_value;
 
+        labeled_var_item(const std::string &label, T &var, T def_val) :
+            item{label},
+            variable{var},
+            default_value{def_val}
+        {}
+
         labeled_var_item(const std::string &label, wups::option<T> &opt) :
             item{label},
             variable{opt.value},
@@ -29,15 +36,13 @@ namespace {
         {}
 
         bool
-        on_focus_request(bool)
-            const override
+        on_focus_request(bool) const override
         {
             return true;
         }
 
         void
-        on_focus_changed()
-            override
+        on_focus_changed() override
         {
             if (has_focus()) {
                 old_value = variable;
@@ -47,15 +52,13 @@ namespace {
         }
 
         void
-        restore_default()
-            override
+        restore_default() override
         {
             variable = default_value;
         }
 
         wups::focus_status
-        on_input(const wups::simple_pad_data &input)
-            override
+        on_input(const wups::simple_pad_data &input) override
         {
             if (input.buttons_d & WUPS_CONFIG_BUTTON_B) {
                 return wups::focus_status::lose;
@@ -70,22 +73,20 @@ namespace {
         std::string off_label;
 
     public:
-        translated_bool_item(const char *label, wups::option<bool> &opt) :
-            labeled_var_item{label, opt},
-            on_label{i18n::tr(i18n::Key::On)},
-            off_label{i18n::tr(i18n::Key::Off)}
+        translated_bool_item(const char *label, bool &var, bool def_val, const char *on_txt, const char *off_txt) :
+            labeled_var_item{label, var, def_val},
+            on_label{on_txt},
+            off_label{off_txt}
         {}
 
         void
-        get_display(char *buf, std::size_t size)
-            const override
+        get_display(char *buf, std::size_t size) const override
         {
             std::snprintf(buf, size, "%s", variable ? on_label.c_str() : off_label.c_str());
         }
 
         void
-        get_focused_display(char *buf, std::size_t size)
-            const override
+        get_focused_display(char *buf, std::size_t size) const override
         {
             const char *left  = variable ? CAFE_GLYPH_BTN_LEFT : CAFE_GLYPH_BTN_DPAD;
             const char *right = variable ? CAFE_GLYPH_BTN_DPAD : CAFE_GLYPH_BTN_RIGHT;
@@ -94,8 +95,7 @@ namespace {
         }
 
         wups::focus_status
-        on_input(const wups::simple_pad_data &input)
-            override
+        on_input(const wups::simple_pad_data &input) override
         {
             if (variable) {
                 if (input.pressed_or_long_held(WUPS_CONFIG_BUTTON_LEFT)) {
@@ -103,6 +103,9 @@ namespace {
                 }
             } else if (input.pressed_or_long_held(WUPS_CONFIG_BUTTON_RIGHT)) {
                 variable = true;
+            }
+            if (input.buttons_d & WUPS_CONFIG_BUTTON_A) {
+                variable = !variable;
             }
             return labeled_var_item::on_input(input);
         }
@@ -112,47 +115,36 @@ namespace {
 
         const int min_value;
         const int max_value;
-        const int fast_step;
         const int slow_step;
+        const int fast_step;
 
     public:
-        translated_int_item(const char *label, wups::option<int> &opt) :
+        translated_int_item(const char *label, wups::option<int> &opt, int slow, int fast) :
             labeled_var_item{label, opt},
             min_value{opt.min_value},
             max_value{opt.max_value},
-            fast_step{10},
-            slow_step{1}
+            slow_step{slow},
+            fast_step{fast}
         {}
 
         void
-        get_display(char *buf, std::size_t size)
-            const override
+        get_display(char *buf, std::size_t size) const override
         {
             std::snprintf(buf, size, "%d", variable);
         }
 
         void
-        get_focused_display(char *buf, std::size_t size)
-            const override
+        get_focused_display(char *buf, std::size_t size) const override
         {
-            const char *slow_left  = "";
-            const char *slow_right = "";
-            const char *fast_left  = "";
-            const char *fast_right = "";
-            if (variable > min_value) {
-                slow_left = CAFE_GLYPH_BTN_LEFT " ";
-                fast_left = CAFE_GLYPH_BTN_L;
-            }
-            if (variable < max_value) {
-                slow_right = " " CAFE_GLYPH_BTN_RIGHT;
-                fast_right = CAFE_GLYPH_BTN_R;
-            }
+            const char *slow_left  = (variable > min_value) ? (CAFE_GLYPH_BTN_LEFT " ") : "";
+            const char *slow_right = (variable < max_value) ? (" " CAFE_GLYPH_BTN_RIGHT) : "";
+            const char *fast_left  = (variable > min_value) ? CAFE_GLYPH_BTN_L : "";
+            const char *fast_right = (variable < max_value) ? CAFE_GLYPH_BTN_R : "";
             std::snprintf(buf, size, "%s%s%d%s%s", fast_left, slow_left, variable, slow_right, fast_right);
         }
 
         wups::focus_status
-        on_input(const wups::simple_pad_data &input)
-            override
+        on_input(const wups::simple_pad_data &input) override
         {
             if (input.pressed_or_long_held(WUPS_CONFIG_BUTTON_LEFT)) {
                 variable -= slow_step;
@@ -166,11 +158,50 @@ namespace {
             if (input.pressed_or_long_held(WUPS_CONFIG_BUTTON_R)) {
                 variable += fast_step;
             }
-            if (variable < min_value) {
-                variable = min_value;
+            if (variable < min_value) variable = min_value;
+            if (variable > max_value) variable = max_value;
+            return labeled_var_item::on_input(input);
+        }
+    };
+
+    class enum_picker_item : public labeled_var_item<int> {
+
+        const int min_value;
+        const int max_value;
+        std::function<std::string(int)> label_fn;
+
+    public:
+        enum_picker_item(const char *label, wups::option<int> &opt, std::function<std::string(int)> fn) :
+            labeled_var_item{label, opt},
+            min_value{opt.min_value},
+            max_value{opt.max_value},
+            label_fn{std::move(fn)}
+        {}
+
+        void
+        get_display(char *buf, std::size_t size) const override
+        {
+            const std::string txt = label_fn ? label_fn(variable) : std::to_string(variable);
+            std::snprintf(buf, size, "%s", txt.c_str());
+        }
+
+        void
+        get_focused_display(char *buf, std::size_t size) const override
+        {
+            const std::string txt = label_fn ? label_fn(variable) : std::to_string(variable);
+            const char *left  = (variable > min_value) ? (CAFE_GLYPH_BTN_LEFT " ") : "  ";
+            const char *right = (variable < max_value) ? (" " CAFE_GLYPH_BTN_RIGHT) : "  ";
+            std::snprintf(buf, size, "%s%s%s", left, txt.c_str(), right);
+        }
+
+        wups::focus_status
+        on_input(const wups::simple_pad_data &input) override
+        {
+            if (input.pressed_or_long_held(WUPS_CONFIG_BUTTON_LEFT) && variable > min_value) {
+                --variable;
             }
-            if (variable > max_value) {
-                variable = max_value;
+            if (input.pressed_or_long_held(WUPS_CONFIG_BUTTON_RIGHT) && variable < max_value) {
+                ++variable;
             }
             return labeled_var_item::on_input(input);
         }
@@ -184,16 +215,14 @@ namespace {
         {}
 
         void
-        get_display(char *buf, std::size_t size)
-            const override
+        get_display(char *buf, std::size_t size) const override
         {
             const i18n::Lang lang = (variable != 0) ? i18n::Lang::ZH : i18n::Lang::EN;
             std::snprintf(buf, size, "%s", i18n::language_name(lang));
         }
 
         void
-        get_focused_display(char *buf, std::size_t size)
-            const override
+        get_focused_display(char *buf, std::size_t size) const override
         {
             const i18n::Lang lang = (variable != 0) ? i18n::Lang::ZH : i18n::Lang::EN;
             std::snprintf(buf, size,
@@ -202,8 +231,7 @@ namespace {
         }
 
         wups::focus_status
-        on_input(const wups::simple_pad_data &input)
-            override
+        on_input(const wups::simple_pad_data &input) override
         {
             if (input.pressed_or_long_held(WUPS_CONFIG_BUTTON_LEFT) && variable > 0) {
                 --variable;
@@ -224,13 +252,33 @@ namespace i18n_items {
     std::unique_ptr<wups::item>
     make_bool(wups::option<bool> &opt, const char *label)
     {
-        return std::make_unique<translated_bool_item>(label, opt);
+        return std::make_unique<translated_bool_item>(
+            label, opt.value, opt.default_value,
+            i18n::tr(i18n::Key::On), i18n::tr(i18n::Key::Off));
     }
 
     std::unique_ptr<wups::item>
-    make_int(wups::option<int> &opt, const char *label)
+    make_bool_labels(wups::option<bool> &opt, const char *label, const char *on_text, const char *off_text)
     {
-        return std::make_unique<translated_int_item>(label, opt);
+        return std::make_unique<translated_bool_item>(label, opt.value, opt.default_value, on_text, off_text);
+    }
+
+    std::unique_ptr<wups::item>
+    make_bool_var(bool &var, bool default_val, const char *label, const char *on_text, const char *off_text)
+    {
+        return std::make_unique<translated_bool_item>(label, var, default_val, on_text, off_text);
+    }
+
+    std::unique_ptr<wups::item>
+    make_int(wups::option<int> &opt, const char *label, int slow_step, int fast_step)
+    {
+        return std::make_unique<translated_int_item>(label, opt, slow_step, fast_step);
+    }
+
+    std::unique_ptr<wups::item>
+    make_enum(wups::option<int> &opt, const char *label, std::function<std::string(int)> label_fn)
+    {
+        return std::make_unique<enum_picker_item>(label, opt, std::move(label_fn));
     }
 
     std::unique_ptr<wups::item>

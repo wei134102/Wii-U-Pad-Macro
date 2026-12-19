@@ -115,6 +115,8 @@ namespace macro_sd {
         body += "macro_to_run=" + std::to_string(cfg::get_macro_to_run()) + "\n";
         body += "plugin_enabled=" + std::to_string(cfg::get_plugin_enabled() ? 1 : 0) + "\n";
         body += "language=" + std::to_string(cfg::get_language()) + "\n";
+        body += "trigger_mode=" + std::to_string(cfg::get_trigger_mode()) + "\n";
+        body += "loop_playback=" + std::to_string(cfg::get_loop_playback() ? 1 : 0) + "\n";
 
         for (int i = 0; i < 8; ++i) {
             body += "\n[macro";
@@ -206,6 +208,10 @@ namespace macro_sd {
                 cfg::set_plugin_enabled(val != "0");
             } else if (key == "language") {
                 cfg::set_language(std::atoi(val.c_str()));
+            } else if (key == "trigger_mode") {
+                cfg::set_trigger_mode(std::atoi(val.c_str()));
+            } else if (key == "loop_playback") {
+                cfg::set_loop_playback(val != "0");
             } else if (current_slot >= 0 && key == "script") {
                 cfg::set_macro_slot(current_slot, val);
             }

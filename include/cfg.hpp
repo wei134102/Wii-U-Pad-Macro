@@ -25,6 +25,14 @@ namespace cfg {
     std::string
     armed_macro_definition();
 
+    void
+    select_active_slot(int slot_zero_based)
+        noexcept;
+
+    void
+    request_record_slot(int slot_zero_based)
+        noexcept;
+
     /** For macro_sd import/export. */
     int
     get_post_menu_delay_ms()
@@ -44,6 +52,14 @@ namespace cfg {
 
     int
     get_language()
+        noexcept;
+
+    int
+    get_trigger_mode()
+        noexcept;
+
+    bool
+    get_loop_playback()
         noexcept;
 
     std::string
@@ -67,6 +83,14 @@ namespace cfg {
 
     void
     set_language(int v)
+        noexcept;
+
+    void
+    set_trigger_mode(int v)
+        noexcept;
+
+    void
+    set_loop_playback(bool v)
         noexcept;
 
     void

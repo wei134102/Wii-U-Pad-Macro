@@ -6,6 +6,8 @@ Experimental **Aroma WUPS** plugin: after `VPADRead` returns, it merges a **conf
 
 English readme (this file). Chinese documentation: [`README.md`](README.md).
 
+**Web documentation:** [`readme.html`](readme.html) — a single offline page combining both readmes, the PC editor guide and the [wind-bomb macro notes](wind_bomb_scripts/使用说明.txt).
+
 ---
 
 ## Attribution (ideas / references)
