@@ -22,7 +22,7 @@ WUT_ROOT := $(DEVKITPRO)/wut
 
 #-------------------------------------------------------------------------------
 PLUGIN_NAME    := GamePad Macro
-PLUGIN_VERSION := v0.2.0
+PLUGIN_VERSION := v0.2.1
 
 TARGET   := GamePad_Macro_Demo
 BUILD    := build
@@ -94,7 +94,14 @@ export DEPSDIR	:=	$(TOPDIR)/$(BUILD)
 
 SOURCES_EXCLUDE := \
 	$(PARENT_REL)/external/libwupsxx/src/shortcut.cpp \
-	$(PARENT_REL)/external/libwupsxx/src/shortcut_item.cpp
+	$(PARENT_REL)/external/libwupsxx/src/shortcut_item.cpp \
+	$(PARENT_REL)/external/libwupsxx/src/color.cpp \
+	$(PARENT_REL)/external/libwupsxx/src/color_item.cpp \
+	$(PARENT_REL)/external/libwupsxx/src/duration.cpp \
+	$(PARENT_REL)/external/libwupsxx/src/duration_items.cpp \
+	$(PARENT_REL)/external/libwupsxx/src/file_item.cpp \
+	$(PARENT_REL)/external/libwupsxx/src/float_item.cpp \
+	$(PARENT_REL)/external/libwupsxx/src/notify.cpp
 
 LIBWUPSXX_CPP := $(filter-out $(SOURCES_EXCLUDE),$(wildcard $(PARENT_REL)/external/libwupsxx/src/*.cpp))
 

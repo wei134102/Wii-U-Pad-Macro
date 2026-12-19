@@ -16,7 +16,6 @@
 #include <coreinit/time.h>
 #include <notifications/notifications.h>
 #include <vpad/input.h>
-#include <wupsxx/storage.hpp>
 
 #include "cfg.hpp"
 #include "macro.hpp"
@@ -114,8 +113,21 @@ namespace {
 
     // Notification & worker lifecycle
     std::atomic<bool> g_notif_ready{false};
+    std::atomic<bool> g_app_active{false};
     std::atomic<bool> g_worker_stop{false};
     std::thread g_worker;
+
+    inline std::uint64_t
+    monotonic_now() noexcept
+    {
+        return static_cast<std::uint64_t>(OSGetSystemTime());
+    }
+
+    inline std::uint64_t
+    elapsed_ticks(std::uint64_t now, std::uint64_t start) noexcept
+    {
+        return (now >= start) ? (now - start) : 0ULL;
+    }
 
     inline std::uint64_t
     ms_to_ticks(std::uint32_t ms) noexcept
@@ -254,7 +266,7 @@ namespace {
         if (idx == 0 || !g_rec_has_idle_start) {
             st.pre_gap_ms = 0;
         } else {
-            const std::uint32_t gap = ticks_to_ms(g_rec_hold_start - g_rec_idle_start);
+            const std::uint32_t gap = ticks_to_ms(elapsed_ticks(g_rec_hold_start, g_rec_idle_start));
             st.pre_gap_ms = clamp_ms(gap, 0u, 5000u);
         }
         st.mask    = g_rec_cur_mask;
@@ -262,7 +274,7 @@ namespace {
         st.left_y  = g_rec_cur_ly;
         st.right_x = g_rec_cur_rx;
         st.right_y = g_rec_cur_ry;
-        const std::uint32_t hold = ticks_to_ms(now - g_rec_hold_start);
+        const std::uint32_t hold = ticks_to_ms(elapsed_ticks(now, g_rec_hold_start));
         st.hold_ms = clamp_ms(hold, 16u, 5000u);
 
         g_rec_steps[idx] = st;
@@ -335,6 +347,14 @@ namespace {
         int lastHudMode = HUD_NONE;
         char lastText[160] = {};
 
+        auto overlay_ready = [&]() -> bool {
+            if (!g_notif_ready.load(std::memory_order_acquire)) {
+                return false;
+            }
+            bool ready = false;
+            return NotificationModule_IsOverlayReady(&ready) == NOTIFICATION_MODULE_RESULT_SUCCESS && ready;
+        };
+
         auto finish_active_hud = [&]() {
             if (activeHandle != 0 && g_notif_ready.load(std::memory_order_acquire)) {
                 NotificationModule_FinishDynamicNotification(activeHandle, 0.1f);
@@ -345,7 +365,7 @@ namespace {
         };
 
         auto show_or_update_hud = [&](int mode, const char *text, NMColor fg, NMColor bg) {
-            if (!g_notif_ready.load(std::memory_order_acquire)) {
+            if (!overlay_ready()) {
                 return;
             }
             if (activeHandle != 0 && mode == lastHudMode) {
@@ -384,8 +404,7 @@ namespace {
                     try {
                         const std::string script =
                             macro_script::serialize(local, static_cast<std::size_t>(count));
-                        cfg::save_macro_slot(slot, script);
-                        wups::save();
+                        cfg::save_macro_slot_and_persist(slot, script);
                         if (slot == g_active_slot) {
                             macro::arm_program(script);
                         }
@@ -396,14 +415,21 @@ namespace {
                 }
             }
 
-            // 2. Update live dynamic HUD banner
+            // 2. Skip HUD/toast updates when app is inactive or config menu is open
+            if (!g_app_active.load(std::memory_order_acquire) || g_injection_suspended) {
+                finish_active_hud();
+                OSSleepTicks(OSMillisecondsToTicks(100));
+                continue;
+            }
+
+            // 3. Update live dynamic HUD banner
             const int rec  = g_rec_state;
             const int play = g_play;
-            const std::uint64_t now = OSGetTime();
+            const std::uint64_t now = monotonic_now();
             char buf[160];
 
             if (rec == REC_COUNTDOWN) {
-                const std::uint32_t rem = (now < g_rec_deadline) ? ticks_to_ms(g_rec_deadline - now) : 0u;
+                const std::uint32_t rem = ticks_to_ms(elapsed_ticks(g_rec_deadline, now));
                 std::snprintf(buf, sizeof(buf),
                               "即将录制 [槽位 %d] %.1fs 后开始 | L+R+B 取消",
                               g_rec_slot + 1, static_cast<double>(rem) / 1000.0);
@@ -421,7 +447,7 @@ namespace {
                               static_cast<int>(macro_script::max_steps));
                 show_or_update_hud(HUD_REC_ACTIVE, buf, {255, 255, 255, 255}, {120, 18, 28, 235});
             } else if (play == 1) {
-                const std::uint32_t rem = (now < g_arm_deadline) ? ticks_to_ms(g_arm_deadline - now) : 0u;
+                const std::uint32_t rem = ticks_to_ms(elapsed_ticks(g_arm_deadline, now));
                 std::snprintf(buf, sizeof(buf),
                               "▶ 准备执行 [槽位 %d] %.1fs 后开始 | L+R+B 取消",
                               g_active_slot + 1, static_cast<double>(rem) / 1000.0);
@@ -441,9 +467,9 @@ namespace {
                 finish_active_hud();
             }
 
-            // 3. Dispatch one-shot toast notifications
-            const int tk = g_toast_kind.exchange(TOAST_NONE, std::memory_order_acq_rel);
-            if (tk != TOAST_NONE && g_notif_ready.load(std::memory_order_acquire)) {
+            // 4. Dispatch one-shot toast notifications only once overlay is ready
+            if (g_toast_kind.load(std::memory_order_acquire) != TOAST_NONE && overlay_ready()) {
+                const int tk = g_toast_kind.exchange(TOAST_NONE, std::memory_order_acq_rel);
                 const int slot = g_toast_slot.load(std::memory_order_relaxed) + 1;
                 const int st   = g_toast_steps.load(std::memory_order_relaxed);
                 switch (static_cast<ToastKind>(tk)) {
@@ -476,7 +502,9 @@ namespace {
                 }
             }
 
-            OSSleepTicks(OSMillisecondsToTicks(40));
+            const std::uint32_t sleep_ms =
+                (rec != REC_IDLE || play != 0 || activeHandle != 0) ? 40u : 100u;
+            OSSleepTicks(OSMillisecondsToTicks(sleep_ms));
         }
 
         finish_active_hud();
@@ -507,6 +535,7 @@ namespace macro {
     on_app_start() noexcept
     {
         ensure_save_lock();
+        g_app_active.store(true, std::memory_order_release);
         g_worker_stop.store(false, std::memory_order_release);
         if (!g_worker.joinable()) {
             g_worker = std::thread(hud_worker_loop);
@@ -514,15 +543,24 @@ namespace macro {
     }
 
     void
+    on_acquired_foreground() noexcept
+    {
+        g_app_active.store(true, std::memory_order_release);
+    }
+
+    void
     on_release_foreground() noexcept
     {
+        g_app_active.store(false, std::memory_order_release);
         disarm();
     }
 
     void
     on_app_ends() noexcept
     {
+        g_app_active.store(false, std::memory_order_release);
         disarm();
+        g_toast_kind.store(TOAST_NONE, std::memory_order_release);
         g_worker_stop.store(true, std::memory_order_release);
         if (g_worker.joinable()) {
             g_worker.join();
@@ -592,6 +630,9 @@ namespace macro {
         g_rec_holding = false;
         g_rec_count = 0;
         g_rec_has_idle_start = false;
+        g_hk_rec_latched = false;
+        g_hk_play_latched = false;
+        g_hk_stop_latched = false;
         __sync_synchronize();
     }
 
@@ -640,7 +681,7 @@ namespace macro {
             disarm();
             return;
         }
-        const std::uint64_t now = OSGetTime();
+        const std::uint64_t now = monotonic_now();
         const std::uint64_t start = now + ms_to_ticks(g_delay_ms);
         __sync_synchronize();
         g_rec_state    = REC_IDLE;
@@ -660,7 +701,7 @@ namespace macro {
             disarm();
             return;
         }
-        const std::uint64_t now = OSGetTime();
+        const std::uint64_t now = monotonic_now();
         __sync_synchronize();
         g_play         = 0;
         g_rec_slot     = std::clamp(slot_zero_based, 0, 7);
@@ -678,7 +719,7 @@ namespace macro {
                  std::int32_t read_count,
                  VPADReadError *out_error) noexcept
     {
-        if (g_injection_suspended || !g_enabled) {
+        if (!g_app_active.load(std::memory_order_acquire) || g_injection_suspended || !g_enabled) {
             return;
         }
         if (chan != VPAD_CHAN_0 || read_count <= 0 || buffers == nullptr) {
@@ -689,7 +730,7 @@ namespace macro {
         }
 
         VPADStatus &s = buffers[0];
-        const std::uint64_t now = OSGetTime();
+        const std::uint64_t now = monotonic_now();
         const std::uint32_t raw_hold = s.hold;
 
         // Edge-triggered in-game hotkeys
@@ -845,7 +886,7 @@ namespace macro {
         }
 
         const macro_script::Step &st = g_steps[idx];
-        const std::uint64_t elapsed  = now - g_phase_start;
+        const std::uint64_t elapsed  = elapsed_ticks(now, g_phase_start);
         const int sub                = g_sub;
 
         auto advance_step = [&]() {

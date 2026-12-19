@@ -39,6 +39,12 @@ ON_APPLICATION_START()
 }
 
 
+ON_ACQUIRED_FOREGROUND()
+{
+    macro::on_acquired_foreground();
+}
+
+
 ON_RELEASE_FOREGROUND()
 {
     macro::on_release_foreground();

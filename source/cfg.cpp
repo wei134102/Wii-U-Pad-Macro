@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <memory>
+#include <mutex>
 #include <string>
 
 #include <wupsxx/category.hpp>
@@ -51,6 +52,7 @@ namespace cfg {
     WUPSXX_OPTION("macro_slot7", std::string, macro_slot7, "");
 
     static bool g_record_after_menu = false;
+    static std::recursive_mutex g_cfg_mutex;
 
     static std::string *
     slot_ptr(int i) noexcept
@@ -144,6 +146,7 @@ namespace cfg {
     void
     save_macro_slot(int slot, const std::string &value)
     {
+        std::lock_guard<std::recursive_mutex> lock(g_cfg_mutex);
         if (slot < 0 || slot > 7) return;
         if (auto *opt = slot_option(slot)) {
             opt->value = value;
@@ -153,8 +156,22 @@ namespace cfg {
     }
 
     void
+    save_macro_slot_and_persist(int slot, const std::string &value)
+    {
+        std::lock_guard<std::recursive_mutex> lock(g_cfg_mutex);
+        if (slot < 0 || slot > 7) return;
+        if (auto *opt = slot_option(slot)) {
+            opt->value = value;
+            opt->store();
+            wups::save();
+            macro_sd::export_all();
+        }
+    }
+
+    void
     select_active_slot(int slot_zero_based) noexcept
     {
+        std::lock_guard<std::recursive_mutex> lock(g_cfg_mutex);
         macro_to_run.value = std::clamp(slot_zero_based + 1, 1, 8);
         macro_to_run.store();
         macro::set_active_slot(macro_to_run.value - 1);
@@ -163,6 +180,7 @@ namespace cfg {
     void
     request_record_slot(int slot_zero_based) noexcept
     {
+        std::lock_guard<std::recursive_mutex> lock(g_cfg_mutex);
         select_active_slot(slot_zero_based);
         g_record_after_menu = true;
     }
@@ -170,6 +188,7 @@ namespace cfg {
     std::string
     armed_macro_definition()
     {
+        std::lock_guard<std::recursive_mutex> lock(g_cfg_mutex);
         const int n = std::clamp(macro_slot_count.value, 1, 8);
         const int sel = std::clamp(macro_to_run.value, 1, n);
         if (auto *p = slot_ptr(sel - 1)) {
@@ -189,6 +208,7 @@ namespace cfg {
     std::string
     get_macro_slot(int slot)
     {
+        std::lock_guard<std::recursive_mutex> lock(g_cfg_mutex);
         if (auto *p = slot_ptr(slot)) return *p;
         return {};
     }
@@ -207,12 +227,14 @@ namespace cfg {
     void
     set_macro_slot(int slot, const std::string &value)
     {
+        std::lock_guard<std::recursive_mutex> lock(g_cfg_mutex);
         if (auto *p = slot_ptr(slot)) *p = value;
     }
 
     void
     persist_all()
     {
+        std::lock_guard<std::recursive_mutex> lock(g_cfg_mutex);
         plugin_on.store();
         language.store();
         post_menu_delay_ms.store();
@@ -262,7 +284,10 @@ namespace cfg {
     static void
     menu_open(category &root)
     {
+        macro::disarm();
+        macro::set_injection_suspended(true);
         logger::initialize();
+        std::lock_guard<std::recursive_mutex> lock(g_cfg_mutex);
         try {
             wups::reload();
             load_all_options();
@@ -317,24 +342,34 @@ namespace cfg {
         logger::guard guard;
         logger::finalize();
         bool want_record = false;
-        try {
-            i18n::set_lang_from_int(language.value);
-            want_record = g_record_after_menu;
-            g_record_after_menu = false;
-            persist_all();
-        } catch (const std::exception &e) {
-            logger::printf("menu_close save: %s\n", e.what());
+        bool enabled = false;
+        int slot = 0;
+        int tmode = 0;
+        {
+            std::lock_guard<std::recursive_mutex> lock(g_cfg_mutex);
+            try {
+                i18n::set_lang_from_int(language.value);
+                want_record = g_record_after_menu;
+                g_record_after_menu = false;
+                persist_all();
+            } catch (const std::exception &e) {
+                logger::printf("menu_close save: %s\n", e.what());
+            }
+            enabled = plugin_on.value;
+            slot = std::clamp(macro_to_run.value, 1, 8) - 1;
+            tmode = trigger_mode.value;
         }
 
-        if (!plugin_on.value) {
+        if (!enabled) {
             macro::disarm();
         } else if (want_record) {
-            macro::arm_record_after_menu_close(std::clamp(macro_to_run.value, 1, 8) - 1);
-        } else if (trigger_mode.value == 1 || trigger_mode.value == 2) {
+            macro::arm_record_after_menu_close(slot);
+        } else if (tmode == 1 || tmode == 2) {
             macro::arm_after_menu_close();
         } else {
             macro::disarm();
         }
+        macro::set_injection_suspended(false);
     }
 
     void

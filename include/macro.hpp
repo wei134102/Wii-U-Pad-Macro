@@ -27,6 +27,10 @@ namespace macro {
         noexcept;
 
     void
+    on_acquired_foreground()
+        noexcept;
+
+    void
     on_release_foreground()
         noexcept;
 

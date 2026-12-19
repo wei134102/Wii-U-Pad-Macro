@@ -22,6 +22,9 @@ namespace cfg {
     void
     save_macro_slot(int slot, const std::string &value);
 
+    void
+    save_macro_slot_and_persist(int slot, const std::string &value);
+
     std::string
     armed_macro_definition();
 
